@@ -1,7 +1,7 @@
 import flet as ft
 
+
 def main(page: ft.Page):
-    # Define dlg as None so it can be referenced in the callback
     dlg = ft.AlertDialog(
         title=ft.Text("Test Dialog"),
         content=ft.Text("If you see this, dialogs work!"),
@@ -11,10 +11,21 @@ def main(page: ft.Page):
         title_padding=ft.padding.all(25),
     )
 
-    # Define the OK button after dlg is created, so it can reference dlg
-    ok_button = ft.TextButton("OK", on_click=lambda e: (setattr(dlg, 'open', False), page.update()))
+    ok_button = ft.TextButton(
+        "OK",
+        # FIX: use page.close() — page.dialog / setattr pattern is deprecated
+        # in Flet 0.24+
+        on_click=lambda e: page.close(dlg),
+    )
     dlg.actions = [ok_button]
 
-    page.add(ft.ElevatedButton("Show Dialog", on_click=lambda e: page.open(dlg)))
+    # FIX: use page.open() instead of setting page.dialog and toggling .open
+    page.add(
+        ft.ElevatedButton("Show Dialog", on_click=lambda e: page.open(dlg))
+    )
 
-ft.app(target=main)
+
+# FIX: ft.app() was at module level — would run on import, not only when
+# executed directly.
+if __name__ == "__main__":
+    ft.app(target=main)
