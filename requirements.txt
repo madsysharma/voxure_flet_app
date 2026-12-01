@@ -1,6 +1,29 @@
-# Runtime dependencies — top-level (UI + CV)
-flet>=0.24.0
-opencv-python>=4.8.0
-numpy>=1.24.0
-Pillow>=10.0.0
-mediapipe>=0.10.0
+# Voxure runtime dependencies (keep in sync with pyproject.toml).
+# Install:  pip install -r requirements.txt
+# Python 3.10+ is required by Flet 1.x.
+
+# UI
+flet[all]>=1.1.4,<2
+
+# Camera, pose and audio analysis
+numpy>=1.26
+opencv-python>=4.9
+mediapipe>=0.10.14
+pillow>=10.0
+torch>=2.2
+librosa>=0.10
+kymatio>=0.3
+soundfile>=0.12
+sounddevice>=0.4.6        # microphone capture for live recordings
+imageio-ffmpeg>=0.5       # bundled ffmpeg for audio extraction
+moviepy>=2.1
+
+# Coaching-knowledge retrieval
+requests>=2.31
+beautifulsoup4>=4.12
+tqdm>=4.66
+
+# Optional extras (see README):
+#   Llama critique + semantic retrieval:  pip install "transformers>=4.45" "accelerate>=0.33" "sentence-transformers>=3.0"
+#   Local GGUF model instead:             pip install llama-cpp-python
+#   Spoken feedback (Nari Dia 1.6B):      pip install git+https://github.com/nari-labs/dia.git

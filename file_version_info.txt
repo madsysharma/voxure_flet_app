@@ -29,11 +29,11 @@ VSVersionInfo(
       [
       StringTable(
         u'040904B0',
-        [StringStruct(u'CompanyName', u'Voxure'),
+        [StringStruct(u'CompanyName', u'Gambit Labs'),
         StringStruct(u'FileDescription', u'Voxure - Vocal Coaching Application'),
         StringStruct(u'FileVersion', u'1.0.0'),
         StringStruct(u'InternalName', u'Voxure'),
-        StringStruct(u'LegalCopyright', u'Copyright (c) 2024'),
+        StringStruct(u'LegalCopyright', u'Copyright (C) 2025 Gambit Labs'),
         StringStruct(u'OriginalFilename', u'Voxure.exe'),
         StringStruct(u'ProductName', u'Voxure'),
         StringStruct(u'ProductVersion', u'1.0.0')])

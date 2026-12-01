@@ -1,21 +1,46 @@
 [project]
 name = "voxure-flet-app"
-version = "0.1.0"
-description = "AI-powered vocal coaching desktop app"
+version = "1.0.0"
+description = "Voxure - multimodal AI vocal coach: posture + voice analysis with personalised RAG coaching"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
-    { name = "Madhuri Sharma", email = "you@example.com" }
+    { name = "Madhuri Sharma" }
 ]
 dependencies = [
-  "flet>=0.24.0",
+  "flet>=1.1.4,<2",
+  "numpy>=1.26",
+  "opencv-python>=4.9",
+  "mediapipe>=0.10.14",
+  "pillow>=10.0",
+  "torch>=2.2",
+  "librosa>=0.10",
+  "kymatio>=0.3",
+  "soundfile>=0.12",
+  "sounddevice>=0.4.6",
+  "imageio-ffmpeg>=0.5",
+  "moviepy>=2.1",
+  "requests>=2.31",
+  "beautifulsoup4>=4.12",
+  "tqdm>=4.66",
 ]
+
+[project.optional-dependencies]
+# Llama critique (Hugging Face) + semantic retrieval
+ai = [
+  "transformers>=4.45",
+  "accelerate>=0.33",
+  "sentence-transformers>=3.0",
+]
+# Run a local GGUF Llama instead (set VOXURE_LLM_GGUF)
+llamacpp = ["llama-cpp-python>=0.2.90"]
+# Spoken feedback with Nari Dia 1.6B
+dia = ["nari-tts @ git+https://github.com/nari-labs/dia.git"]
 
 [tool.flet]
 org = "com.gambitlabs"
-
-product   = "Voxure"
-company   = "Gambit Labs"
+product = "Voxure"
+company = "Gambit Labs"
 copyright = "Copyright (C) 2025 Gambit Labs"
 
 [tool.flet.app]
@@ -23,11 +48,11 @@ path = "src"
 
 [tool.uv]
 dev-dependencies = [
-    "flet[all]>=0.24.0",
+    "flet[all]>=1.1.4,<2",
 ]
 
 [tool.poetry]
 package-mode = false
 
 [tool.poetry.group.dev.dependencies]
-flet = {extras = ["all"], version = ">=0.24.0"}
+flet = {extras = ["all"], version = ">=1.1.4,<2"}

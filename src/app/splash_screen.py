@@ -1,172 +1,168 @@
+"""
+splash_screen.py — landing animation.
+
+Fixes vs. the previous version:
+  * The pulse used a background thread that rebuilt six borders and called
+    page.update() ~30 times a second (and kept running after navigation).
+    It now toggles implicit scale/opacity animations from an asyncio task a
+    few times a second, and stops as soon as the route changes.
+  * Navigation to the profile picker happens only if the user is still on
+    the splash route, and a click anywhere skips the wait.
+  * Uses Flet 1.x APIs (ft.Border, ft.Alignment, page.run_task, push_route).
+"""
+
+from __future__ import annotations
+
+import asyncio
+
 import flet as ft
-import time
-import math
-import threading
-from . import ui
+
+from . import state, ui
+
+SPLASH_SECONDS = 4.0
+
+
+def _microphone() -> ft.Container:
+    grille = [
+        item
+        for _ in range(6)
+        for item in (
+            ft.Container(width=40, height=2, bgcolor=ui.LAVENDER),
+            ft.Container(height=5),
+        )
+    ]
+    head = ft.Container(
+        width=60,
+        height=80,
+        bgcolor=ui.DARK_NAVY,
+        border_radius=30,
+        border=ft.Border.all(3, ui.NAVY),
+        content=ft.Column(
+            grille,
+            alignment=ft.MainAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=0,
+        ),
+        alignment=ft.Alignment.CENTER,
+    )
+    body = ft.Container(
+        width=34, height=58, bgcolor=ui.NAVY, border=ft.Border.all(2, ui.LAVENDER)
+    )
+    return ft.Container(
+        width=70,
+        height=150,
+        content=ft.Column(
+            [head, body],
+            alignment=ft.MainAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=0,
+        ),
+        alignment=ft.Alignment.CENTER,
+    )
 
 
 def create_splash_screen(page: ft.Page) -> ft.View:
-    # Guard against multiple simultaneous animation threads when the route is
-    # revisited (e.g. via page.go("/")).
-    _stop_event = threading.Event()
-
-    def animate_concentric_circles():
-        start_time = time.time()
-        while not _stop_event.is_set():
-            elapsed = time.time() - start_time
-            if elapsed > 6.0:
-                break
-            pulse = (math.sin(elapsed * 3) + 1) / 2
-            for i, circle in enumerate(concentric_circles):
-                delay = i * 0.15
-                alpha = max(0.15, pulse - delay * 0.1)
-                circle.border = ft.border.all(
-                    width=2,
-                    color=ft.colors.with_opacity(alpha, ui.NAVY),
-                )
-            try:
-                page.update()
-            except Exception:
-                break
-            time.sleep(0.033)
-
-        if not _stop_event.is_set():
-            _stop_event.set()
-            try:
-                page.go("/users")
-            except Exception:
-                pass
-
-    # ------------------------------------------------------------------ mic
-    def create_microphone() -> ft.Container:
-        grille_lines = [
-            ft.Container(height=8),
-            *[
-                item
-                for _ in range(6)
-                for item in (
-                    ft.Container(width=45, height=2,
-                                 bgcolor=ui.LAVENDER, border_radius=1),
-                    ft.Container(height=4),
-                )
-            ],
-            ft.Container(height=8),
-        ]
-        mic_head = ft.Container(
-            width=60, height=80,
-            bgcolor=ui.DARK_NAVY,
-            border_radius=30,
-            border=ft.border.all(3, ui.NAVY),
-            content=ft.Column(
-                grille_lines,
-                alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
-            alignment=ft.alignment.center,
-        )
-        mic_body = ft.Container(
-            width=35, height=60,
-            bgcolor=ui.NAVY,
-            border_radius=3,
-            border=ft.border.all(2, ui.LAVENDER),
-            alignment=ft.alignment.center,
-        )
-        return ft.Container(
-            width=70, height=160,
-            content=ft.Column(
-                [mic_head, mic_body],
-                alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=0,
-            ),
-            alignment=ft.alignment.center,
-        )
-
-    # ------------------------------------------------------- concentric rings
-    circle_sizes = [180, 220, 260, 300, 340, 380]
-    concentric_circles = [
+    sizes = [180, 220, 260, 300, 340, 380]
+    ring_colors = [ui.NAVY, ui.NAVY, ui.LAVENDER, ui.LAVENDER, ui.PEACH, ui.PEACH]
+    rings = [
         ft.Container(
-            width=size, height=size,
-            bgcolor="transparent",
-            border_radius=size // 2,
-            border=ft.border.all(width=2,
-                                 color=ft.colors.with_opacity(0.35, ui.NAVY)),
-            alignment=ft.alignment.center,
+            width=s,
+            height=s,
+            border_radius=s / 2,
+            border=ft.Border.all(2, color),
+            opacity=0.25,
+            scale=1.0,
+            animate_opacity=ft.Animation(700, ft.AnimationCurve.EASE_IN_OUT),
+            animate_scale=ft.Animation(700, ft.AnimationCurve.EASE_IN_OUT),
         )
-        for size in circle_sizes
+        for s, color in zip(sizes, ring_colors)
     ]
+    rings_stack = ft.Stack(
+        [*reversed(rings), _microphone()],
+        alignment=ft.Alignment.CENTER,
+        width=sizes[-1],
+        height=sizes[-1],
+    )
 
-    # ----------------------------------------------------------------- texts
-    voxure_text = ft.Text(
+    title = ui.gradient_text(
         "Voxure",
-        size=ui.SIZE_DISPLAY,
-        weight=ft.FontWeight.BOLD,
-        font_family=ui.FONT_HEADING,        # FIX: apply brand font
-        color=ui.NAVY,
-        opacity=0,
-        animate_opacity=ft.Animation(500, "easeInOut"),
+        size=ui.SIZE_HERO,
+        colors=(ui.NAVY, ui.LAVENDER, ui.PEACH),
+        letter_spacing=-2,
     )
-    tagline_text = ft.Text(
-        "Your voice, your choice.",
-        size=ui.SIZE_H2,
-        font_family=ui.FONT_ITALIC,         # FIX: apply italic variant
-        color=ui.LAVENDER,
+    title_wrap = ft.Container(
+        title, opacity=0, animate_opacity=ft.Animation(600, ft.AnimationCurve.EASE_IN_OUT)
+    )
+    tagline = ft.Container(
+        ui.text(
+            "Your voice, your choice.",
+            size=ui.SIZE_SUBTITLE,
+            weight=ft.FontWeight.W_300,
+            color=ui.TEXT_LIGHT,
+            letter_spacing=2,
+        ),
         opacity=0,
-        animate_opacity=ft.Animation(500, "easeInOut"),
+        animate_opacity=ft.Animation(600, ft.AnimationCurve.EASE_IN_OUT),
+    )
+    hint = ft.Container(
+        ui.label("Click anywhere to continue"),
+        opacity=0,
+        animate_opacity=ft.Animation(600, ft.AnimationCurve.EASE_IN_OUT),
     )
 
-    def fade_in_sequence():
-        time.sleep(0.5)
+    running = {"active": True}
+
+    def stop() -> None:
+        running["active"] = False
+
+    state.register_cleanup(page, "splash", stop)
+
+    def leave(_=None) -> None:
+        if running["active"]:
+            running["active"] = False
+            state.go(page, "/users")
+
+    async def animate() -> None:
+        await asyncio.sleep(0.3)
         try:
-            voxure_text.opacity = 1
-            page.update()
-            time.sleep(0.7)
-            tagline_text.opacity = 1
-            page.update()
-        except Exception:
-            pass
+            title_wrap.opacity = 1
+            title_wrap.update()
+            await asyncio.sleep(0.5)
+            tagline.opacity = 1
+            hint.opacity = 1
+            ui.safe_update(tagline, hint)
+            elapsed, step, phase = 0.8, 0.7, 0
+            while running["active"] and elapsed < SPLASH_SECONDS:
+                for i, ring in enumerate(rings):
+                    on = (i + phase) % 2 == 0
+                    ring.opacity = 0.9 if on else 0.25
+                    ring.scale = 1.04 if on else 1.0
+                ui.safe_update(*rings)
+                phase += 1
+                await asyncio.sleep(step)
+                elapsed += step
+        except RuntimeError:
+            return  # view was removed
+        if running["active"] and (page.route or "/") in ("/", ""):
+            leave()
 
-    threading.Thread(target=fade_in_sequence, daemon=True).start()
-    threading.Thread(target=animate_concentric_circles, daemon=True).start()
+    page.run_task(animate)
 
-    # FIX: Stack must have its largest circle first (drawn behind) so the
-    # reversed order is correct, and the microphone sits on top.
-    circle_stack = ft.Stack(
-        controls=[*reversed(concentric_circles), create_microphone()],
-        alignment=ft.alignment.center,
-        # FIX: give the stack a fixed size so children are properly centred
-        width=circle_sizes[-1],
-        height=circle_sizes[-1],
-    )
-
-    splash_content = ft.Container(
+    content = ft.Container(
         content=ft.Column(
-            [
-                ft.Container(height=20),
-                circle_stack,
-                ft.Container(height=40),
-                voxure_text,
-                tagline_text,
-                ft.Container(height=20),
-            ],
+            [rings_stack, ft.Container(height=24), title_wrap, tagline, ft.Container(height=12), hint],
             alignment=ft.MainAxisAlignment.CENTER,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            expand=True,
-            spacing=15,
+            spacing=8,
         ),
-        alignment=ft.alignment.center,
+        alignment=ft.Alignment.CENTER,
         expand=True,
+        bgcolor=ft.Colors.with_opacity(0.95, ui.WHITE),
+        on_click=leave,
     )
-
     return ft.View(
-        "/",
-        controls=[
-            ft.Container(
-                content=splash_content,
-                alignment=ft.alignment.center,
-                expand=True,
-                bgcolor=ui.GRAY_BG,
-            )
-        ],
-        bgcolor=ui.GRAY_BG,
+        route="/",
+        controls=[content],
+        padding=0,
+        bgcolor=ui.WHITE,
     )
