@@ -1,4 +1,4 @@
-# Voxure — AI vocal coach
+# Voxure - AI vocal coach
 
 Voxure is a multimodal vocal-coaching app built with [Flet](https://flet.dev). It analyses a
 performance, recorded live or uploaded, **frame by frame** for posture, scores the voice for
@@ -133,4 +133,3 @@ src/
   `src/README.md` and `src/bsd.txt`).
 - Inter typeface © The Inter Project Authors (SIL Open Font License; see
   `src/assets/fonts/Inter-OFL.txt`).
-- Design system: the colours and typography of Madhuri Sharma's portfolio.
